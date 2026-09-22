@@ -1,0 +1,52 @@
+{
+  "name": "vibe-debt",
+  "version": "0.1.0",
+  "description": "Measure the AI-flavor of your codebase. A zero-config CLI that scores vibe-coded tech debt and generates a README badge.",
+  "keywords": [
+    "ai",
+    "llm",
+    "code-quality",
+    "lint",
+    "cli",
+    "vibe-coding",
+    "tech-debt",
+    "code-review",
+    "badge"
+  ],
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/USER/vibe-debt.git"
+  },
+  "type": "module",
+  "bin": {
+    "vibe-debt": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "run:local": "node dist/index.js"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
