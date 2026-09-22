@@ -1,7 +1,7 @@
 {
   "name": "vibe-debt",
   "version": "0.1.0",
-  "description": "Measure the AI-flavor of your codebase. A zero-config CLI that scores vibe-coded tech debt and generates a README badge.",
+  "description": "Measure the AI-flavor of your codebase. Zero-config CLI that scores vibe-coded tech debt 0-100 and mints a README badge.",
   "keywords": [
     "ai",
     "llm",
@@ -14,10 +14,14 @@
     "badge"
   ],
   "license": "MIT",
-  "author": "",
+  "author": "xuange-hu",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/USER/vibe-debt.git"
+    "url": "git+https://github.com/xuange-hu/vibe-debt.git"
+  },
+  "homepage": "https://github.com/xuange-hu/vibe-debt#readme",
+  "bugs": {
+    "url": "https://github.com/xuange-hu/vibe-debt/issues"
   },
   "type": "module",
   "bin": {
