@@ -101,7 +101,7 @@ npx vibe-debt grade ./repo       # just the letter grade
 - name: Don't ship pure vibes
   uses: USER/vibe-debt@v1
   with:
-    fail-on: 'B'
+    fail-on: 'C'          # fail the build at grade C or worse
     badge: .github/vibe-debt.svg
 ```
 

@@ -120,7 +120,7 @@ describe('inline suppression', () => {
     ]
     const m = suppressionMap(lines)
     expect(m.get(0)).toEqual(new Set(['silent-catch', 'dead-code']))
-    expect(m.get(2)?.has('llm-slop')).toBe(true)
+    expect(m.get(2)).toEqual(new Set(['llm-slop']))
     expect(m.get(3)).toBe('all')
   })
   it('analyzeFile drops suppressed findings and keeps others', () => {

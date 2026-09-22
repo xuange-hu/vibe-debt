@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Command } from 'commander'
 import pc from 'picocolors'
+import pkg from '../package.json' with { type: 'json' }
 import { analyzeProject, gradeOf, GRADE_CAPTIONS } from './core/project'
 import { rules } from './rules'
 import { renderExplain, renderTerminal } from './report/terminal'
@@ -12,6 +13,7 @@ const program = new Command()
 program
   .name('vibe-debt')
   .description('Measure the AI-flavor of a codebase. Score 0–100, grade A–F.')
+  .version(pkg.version, '-V, --version', 'print the vibe-debt version')
   .argument('[path]', 'project root to scan', '.')
   .option('--json', 'emit machine-readable JSON report')
   .option('--badge [file]', 'write an SVG badge (default: vibe-debt-badge.svg)')
