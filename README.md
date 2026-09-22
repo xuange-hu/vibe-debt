@@ -1,5 +1,7 @@
 # vibe-debt
 
+![vibe-debt](.github/vibe-debt.svg)
+
 > **How much of your codebase was typed by a machine?**
 
 `vibe-debt` measures the *AI flavor* of any repository — the particular brand of code debt that LLM-generated code leaves behind: swallowed errors, phantom imports, `result2`, comments that restate the code, and helpers pasted six times. It runs with zero config, scores you **0–100 with an A–F grade**, and hands you a README badge to brag (or weep) with.
