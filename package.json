@@ -14,6 +14,9 @@
     "badge"
   ],
   "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
+  },
   "author": "xuange-hu",
   "repository": {
     "type": "git",
