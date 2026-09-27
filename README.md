@@ -55,9 +55,14 @@ vibe-debt was tuned against mature, human-written open-source projects — not a
 
 | Repository | Language | Score | Grade |
 |---|---|:---:|:---:|
-| expressjs/express | JS | 7 | A |
-| pallets/flask | Python | 21 | B |
-| gin-gonic/gin | Go | 27 | B |
+| expressjs/express | JS | 5 | A |
+| pallets/flask | Python | 0 | A |
+| gin-gonic/gin | Go | 15 | B |
+| BurntSushi/ripgrep | Rust | 21 | B |
+| google/gson | Java | 4 | A |
+| jekyll/jekyll | Ruby | 4 | A |
+| PHPMailer/PHPMailer | PHP | 1 | A |
+| mono/cecil | C# | 14 | A |
 | *vibe-debt, scanning itself* | TS | 0 | A |
 | an AI-generated slop project | TS+Py | 100 | F |
 
@@ -150,7 +155,7 @@ vibe-debt is not a linter. It will not tell you your code is *wrong* — ESLint 
 ```bash
 npm ci
 npm run build      # tsup → dist/index.js
-npm test           # vitest: 39 rule + calibration + badge tests
+npm test           # vitest: 48 rule + calibration + badge tests
 npm run typecheck
 ```
 

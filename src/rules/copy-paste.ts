@@ -64,6 +64,7 @@ export function detectCopyPaste(ctxs: RuleContext[]): Finding[] {
   const firstSeen = new Map<string, { file: string; line: number }>()
   const reportedEnd = new Map<string, number>()
   const out: Finding[] = []
+  let dupLines = 0
   for (const ctx of ctxs) {
     if (isTestFile(ctx.relPath) || /(^|\/)(fixtures?|mocks?|stubs?)\//i.test(ctx.relPath)) continue
     for (let i = 0; i < ctx.lines.length; i++) {
@@ -77,11 +78,16 @@ export function detectCopyPaste(ctxs: RuleContext[]): Finding[] {
       }
       const shiftedSelf = first.file === ctx.relPath && Math.abs(i - first.line) <= WINDOW * 3
       if (shiftedSelf) continue
+      dupLines += win.end - i + 1
       out.push(
         mk(copyPaste, ctx, i, `Identical ${WINDOW}-line block also at ${first.file}:${first.line + 1}`, 0.9),
       )
       reportedEnd.set(ctx.relPath, win.end + WINDOW)
     }
   }
+  // Below ~3% duplicated lines, identical blocks are interface boilerplate (trait impls,
+  // handler registration), not paste-flooded code. Real pasting saturates much higher.
+  const totalLoc = ctxs.reduce((a, c) => a + c.lines.length, 0)
+  if (totalLoc > 0 && dupLines / totalLoc < 0.03) return []
   return out
 }

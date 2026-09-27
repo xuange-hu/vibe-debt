@@ -89,7 +89,15 @@ describe('silent-catch', () => {
     const f1 = run(silentCatch, makeCtx(src.join('\n')))
     const f2 = run(silentCatch, makeCtx(multi))
     expect(f1.length).toBe(2)
-    expect(f2.length).toBe(2)
+    // comment-only catch body = documented suppression, only the bare .catch counts
+    expect(f2.length).toBe(1)
+  })
+  it('skips the `catch (Exception ignored)` and comment-documented idioms', () => {
+    const java =
+      'try { a() } catch (Exception ignored) {\n}\ntry { b() } catch (IOException) {\n  // fallback below\n}\n'
+    expect(run(silentCatch, makeCtx(java, 'java', 'X.java')).length).toBe(0)
+    const stillBad = 'try { c() } catch (Exception e) {\n}\n'
+    expect(run(silentCatch, makeCtx(stillBad, 'java', 'Y.java')).length).toBe(1)
   })
   it('flags python pass-swallowing', () => {
     const src = 'try:\n    x()\nexcept:\n    pass\ntry:\n    y()\nexcept Exception:\n    pass\ntry:\n    z()\nexcept ValueError:\n    pass\n'
@@ -153,6 +161,22 @@ describe('dead-code', () => {
     expect(f.length).toBe(1)
     expect(f[0]!.line).toBe(3)
   })
+  it('skips ruby modifier conditionals (return if x)', () => {
+    const src = 'def f(x)\n  return if x.nil?\n  do_work(x)\nend\n'
+    expect(run(deadCode, makeCtx(src, 'ruby', 'f.rb')).length).toBe(0)
+  })
+  it('skips java multi-line expressions but still flags terminated statements', () => {
+    const cont = 'String m() {\n  return "Interfaces can\'t be instantiated "\n      + "no Adapter for this type.";\n}\n'
+    expect(run(deadCode, makeCtx(cont, 'java', 'M.java')).length).toBe(0)
+    const cast = 'TypeAdapter<T> m() {\n  return (TypeAdapter<T>)\n      constructorConstructor.create(t);\n}\n'
+    expect(run(deadCode, makeCtx(cast, 'java', 'C.java')).length).toBe(0)
+    const real = 'void m() {\n  return;\n  cleanup();\n}\n'
+    expect(run(deadCode, makeCtx(real, 'java', 'R.java')).length).toBe(1)
+  })
+  it('still terminates on python ternary return', () => {
+    const src = 'def f(x):\n    return 1 if x else 2\n    cleanup()\n'
+    expect(run(deadCode, makeCtx(src, 'python')).length).toBe(1)
+  })
 })
 
 describe('llm-slop', () => {
@@ -167,6 +191,11 @@ describe('llm-slop', () => {
   })
   it('passes human comments', () => {
     const src = '// use exponential backoff; see BUG-123\nconst a = 1\n'
+    expect(run(llmSlop, makeCtx(src)).length).toBe(0)
+  })
+  it('passes ordinary english removed from the phrase list', () => {
+    const src =
+      '// works seamlessly under load\nconst a = 1\n// for now, keep the cache warm\nconst b = 2\n// of course it retries\nconst c = 3\n// This module provides the parser\nconst d = 4\n// placeholder until config lands\nconst e = 5\n'
     expect(run(llmSlop, makeCtx(src)).length).toBe(0)
   })
 })
@@ -236,6 +265,10 @@ describe('generic-names', () => {
     const src = 'const sha256 = hash(x)\nconst utf8 = encode(y)\n'
     expect(run(genericNames, makeCtx(src)).length).toBe(0)
   })
+  it('skips declarations inside rust #[cfg(test)] modules', () => {
+    const src = 'const base: u8 = 1;\n\n#[cfg(test)]\nmod tests {\n    const set1: &str = "a";\n    const set2: &str = "b";\n}\n'
+    expect(run(genericNames, makeCtx(src, 'rust', 'config.rs')).length).toBe(0)
+  })
 })
 
 describe('debug-logs', () => {
@@ -248,6 +281,11 @@ describe('debug-logs', () => {
   it('passes occasional structured logging via console.error', () => {
     const src = 'try { f() } catch (e) { console.error(e) }\ntry { g() } catch (e) { console.error(e) }\n'
     expect(run(debugLogs, makeCtx(src)).length).toBe(0)
+  })
+  it('skips benchmark and example directories', () => {
+    const src = 'fn main() {\n' + Array.from({ length: 8 }, (_, i) => `    println!("iter {i}");`).join('\n') + '\n}\n'
+    expect(run(debugLogs, makeCtx(src, 'rust', 'benchmark/run.rs')).length).toBe(0)
+    expect(run(debugLogs, makeCtx(src, 'rust', 'examples/demo.rs')).length).toBe(0)
   })
 })
 
@@ -299,6 +337,14 @@ describe('copy-paste', () => {
     const a = makeCtx(`function processA(user: any) {\n${dupBlock}\n}\n`, 'typescript', 'src/a.ts')
     expect(detectCopyPaste([a]).length).toBe(0)
   })
+  it('stays silent when duplicated lines are under 3% of the project', () => {
+    const a = makeCtx(`function processA(user: any) {\n${dupBlock}\n}\n`, 'typescript', 'src/a.ts')
+    const b = makeCtx(`function processB(user: any) {\n${dupBlock}\n}\n`, 'typescript', 'src/b.ts')
+    const filler = Array.from({ length: 400 }, (_, i) => `export const val${i} = compute(${i}) + load(${i});`).join('\n')
+    const c = makeCtx(filler, 'typescript', 'src/c.ts')
+    expect(detectCopyPaste([a, b, c]).length).toBe(0)
+    expect(detectCopyPaste([a, b]).length).toBe(1)
+  })
 })
 
 describe('scoring & fixtures', () => {
@@ -315,6 +361,12 @@ describe('scoring & fixtures', () => {
   })
   it('computeScore handles empty input', () => {
     expect(computeScore([]).score).toBe(0)
+  })
+  it('caps each rule to 3 findings per file', () => {
+    const seen = new Map<string, number>()
+    for (const f of slop.findings) seen.set(`${f.file}|${f.ruleId}`, (seen.get(`${f.file}|${f.ruleId}`) ?? 0) + 1)
+    expect(seen.size).toBeGreaterThan(4)
+    expect(Math.max(...seen.values())).toBeLessThanOrEqual(3)
   })
 })
 

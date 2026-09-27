@@ -63,6 +63,20 @@ export function analyzeProject(root: string, opts: AnalyzeOptions = {}): Project
     const target = reports.find((r) => r.relPath === finding.file)
     if (target) target.findings.push(finding)
   }
+  // One file hammering a rule 100x is one problem, not a hundred: keep the 3 earliest hits per rule per file.
+  for (const r of reports) {
+    const seen = new Map<string, number>()
+    const kept: typeof r.findings = []
+    for (const f of r.findings) {
+      const n = seen.get(f.ruleId) ?? 0
+      if (n < 3) {
+        kept.push(f)
+        seen.set(f.ruleId, n + 1)
+      }
+    }
+    kept.sort((a, b) => a.line - b.line)
+    r.findings = kept
+  }
 
   const findings = reports.flatMap((r) => r.findings)
   const totalsByRule: Record<string, number> = {}

@@ -95,9 +95,12 @@ export const silentCatch = defineRule(
       }
       const catchIdx = dequote(raw).search(/\bcatch\b/)
       if (catchIdx === -1) continue
+      // `catch (Exception ignored)` / `expected` is the explicit "yes, on purpose" idiom.
+      if (/\bcatch\s*(\(\s*(?:final\s+)?[\w.<>\[\]]*\s+)?(?:ignored?|expected|discard|_+\s*\))/.test(raw)) continue
       const body = braceBlock(ctx, i, catchIdx)
       if (body === null) continue
       const code = stripComments(body)
+      if (code.replace(/\s/g, '') === '' && /\/\/|\/\*/.test(body)) continue
       if (residual(code, /console\.\w+\s*\((?:[^()]|\([^()]*\))*\)/g) === '') {
         if (/console\./.test(code)) {
           out.push(mk(silentCatch, ctx, i, 'Catch block only logs and moves on — failure is invisible to callers', 0.8))

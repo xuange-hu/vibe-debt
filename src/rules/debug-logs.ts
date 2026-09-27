@@ -30,7 +30,7 @@ export const debugLogs = defineRule(
   0.5,
   (ctx) => {
     const out: Finding[] = []
-    if (isTestFile(ctx.relPath) || /(^|\/)(scripts?|cli|bin)\//i.test(ctx.relPath)) return out
+    if (isTestFile(ctx.relPath) || /(^|\/)(scripts?|cli|bin|benchmarks?|examples?)\//i.test(ctx.relPath)) return out
     if (/(^|\/)cli[^/]*\.(ts|js|mjs|cjs)$|(^|\/)main\.(py|go|ts|js)$/.test(ctx.relPath)) return out
     const re = logPattern(ctx.language)
     const hits: number[] = []

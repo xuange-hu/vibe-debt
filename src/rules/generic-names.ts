@@ -19,8 +19,10 @@ export const genericNames = defineRule(
     if (!['typescript', 'javascript', 'python', 'go', 'rust', 'java'].includes(ctx.language)) return out
     const names = new Map<string, number[]>() // stem -> occurrences with numbered suffix
     const plain = new Set<string>() // declared names without trailing digit
+    const testStart = ctx.language === 'rust' ? ctx.lines.findIndex((l) => /^\s*#\[cfg\(test\)\]/.test(l)) : -1
     for (let i = 0; i < ctx.lines.length; i++) {
       const raw = ctx.lines[i]!
+      if (testStart >= 0 && i >= testStart) continue
       DECL.lastIndex = 0
       let mm: RegExpExecArray | null
       while ((mm = DECL.exec(raw))) {
