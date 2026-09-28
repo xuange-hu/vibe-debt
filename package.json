@@ -28,7 +28,7 @@
   },
   "type": "module",
   "bin": {
-    "vibe-debt": "./dist/index.js"
+    "vibe-debt": "dist/index.js"
   },
   "files": [
     "dist",
