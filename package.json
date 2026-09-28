@@ -1,6 +1,6 @@
 {
   "name": "vibe-debt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Measure the AI-flavor of your codebase. Zero-config CLI that scores vibe-coded tech debt 0-100 and mints a README badge.",
   "keywords": [
     "ai",
