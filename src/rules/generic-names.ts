@@ -1,3 +1,4 @@
+import { isCommentLine } from '../core/utils'
 import { defineRule, mk, isTestFile } from './define'
 import type { Finding, RuleContext } from '../core/types'
 
@@ -23,6 +24,7 @@ export const genericNames = defineRule(
     for (let i = 0; i < ctx.lines.length; i++) {
       const raw = ctx.lines[i]!
       if (testStart >= 0 && i >= testStart) continue
+      if (isCommentLine(raw, ctx.language)) continue
       DECL.lastIndex = 0
       let mm: RegExpExecArray | null
       while ((mm = DECL.exec(raw))) {
@@ -39,16 +41,10 @@ export const genericNames = defineRule(
       }
     }
     for (const [stem, occurrences] of names) {
-      const numbered = plain.has(stem)
-      if (numbered) {
-        for (const line of occurrences) {
-          const name = line >= 0 ? ctx.lines[line]!.match(new RegExp(`\\b(${stem}\\d+)\\b`))?.[1] ?? `${stem}N` : `${stem}N`
-          out.push(mk(genericNames, ctx, line, `\`${name}\` — a digit was appended instead of a real name`, 0.9))
-        }
-      } else if (occurrences.length > 1) {
-        for (const line of occurrences.slice(1)) {
-          out.push(mk(genericNames, ctx, line, `Numbered sibling of \`${stem}\` declarations`, 0.7))
-        }
+      if (!plain.has(stem)) continue // `set1`/`set2` alone is symmetric naming; the slop is `set` + `set2`
+      for (const line of occurrences) {
+        const name = line >= 0 ? ctx.lines[line]!.match(new RegExp(`\\b(${stem}\\d+)\\b`))?.[1] ?? `${stem}N` : `${stem}N`
+        out.push(mk(genericNames, ctx, line, `\`${name}\` — a digit was appended instead of a real name`, 0.9))
       }
     }
     return out

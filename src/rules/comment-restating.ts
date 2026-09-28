@@ -68,6 +68,11 @@ export const commentRestating = defineRule(
         const lead = body.trim().split(/[\s.]/)[0] ?? ''
         if (lead.length >= 2 && next.includes(lead)) continue
       }
+      // Rustdoc /// above an item or field declaration is the documented API-comment convention.
+      if (language === 'rust' && /^\s*\/\/\//.test(raw)) {
+        if (/^\s*(pub(\([a-z]+\)\s+)?)?(default_)?(fn|struct|enum|trait|impl|mod|type|const|static|union|unsafe)\b/.test(next)) continue
+        if (/^\s*(pub\s+)?[a-z_][\w]*\s*:\s*[A-Za-z_]/.test(next)) continue
+      }
 
       const verbMatch = body.match(LEAD_VERB)
       const rest = verbMatch ? body.slice(verbMatch[0].length) : body

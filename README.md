@@ -58,15 +58,15 @@ vibe-debt was tuned against mature, human-written open-source projects — not a
 | expressjs/express | JS | 5 | A |
 | pallets/flask | Python | 0 | A |
 | gin-gonic/gin | Go | 15 | B |
-| BurntSushi/ripgrep | Rust | 21 | B |
+| BurntSushi/ripgrep | Rust | 15 | B |
 | google/gson | Java | 4 | A |
-| jekyll/jekyll | Ruby | 4 | A |
+| jekyll/jekyll | Ruby | 2 | A |
 | PHPMailer/PHPMailer | PHP | 1 | A |
 | mono/cecil | C# | 14 | A |
 | *vibe-debt, scanning itself* | TS | 0 | A |
 | an AI-generated slop project | TS+Py | 100 | F |
 
-It also declines to flag things humans do on purpose: Go doc-comment conventions, deliberate exception handling in tests, `try/except ImportError` shims. False positives on good code are how a tool like this dies, so every rule has a negative-test suite.
+It also declines to flag things humans do on purpose: Go doc-comment and rustdoc conventions, deliberate exception handling in tests, `try/except ImportError` shims, `catch (Exception ignored)`, cargo `build.rs` protocol prints, benchmark and vendored-asset directories. False positives on good code are how a tool like this dies, so every rule has a negative-test suite.
 
 ## What it detects — 12 rules
 
@@ -155,7 +155,7 @@ vibe-debt is not a linter. It will not tell you your code is *wrong* — ESLint 
 ```bash
 npm ci
 npm run build      # tsup → dist/index.js
-npm test           # vitest: 48 rule + calibration + badge tests
+npm test           # vitest: 51 rule + calibration + badge tests
 npm run typecheck
 ```
 

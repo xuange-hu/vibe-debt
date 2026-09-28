@@ -78,6 +78,11 @@ describe('comment-restating', () => {
       '// POST is a shortcut for router.Handle("POST", path, handlers).\nfunc (group *RouterGroup) POST(relativePath string, handlers HandlerFunc) IRouter {\n  return group.Handle("POST", relativePath, handlers)\n}\n'
     expect(run(commentRestating, makeCtx(src, 'go', 'routergroup.go')).length).toBe(0)
   })
+  it('honors rustdoc convention (/// api docs above item declarations)', () => {
+    const src =
+      '/// Create a new builder for configuring a search worker.\npub fn builder() -> SearchBuilder {\n  SearchBuilder {\n    line: 0,\n    _priv: (),\n  }\n}\n'
+    expect(run(commentRestating, makeCtx(src, 'rust', 'worker.rs')).length).toBe(0)
+  })
 })
 
 describe('silent-catch', () => {
@@ -269,6 +274,12 @@ describe('generic-names', () => {
     const src = 'const base: u8 = 1;\n\n#[cfg(test)]\nmod tests {\n    const set1: &str = "a";\n    const set2: &str = "b";\n}\n'
     expect(run(genericNames, makeCtx(src, 'rust', 'config.rs')).length).toBe(0)
   })
+  it('passes symmetric numbered pairs and doc-comment examples', () => {
+    const pair = 'let set1 = LiteralSet::from(lits1);\nlet set2 = LiteralSet::from(lits2);\nset1.factor(set2)\n'
+    expect(run(genericNames, makeCtx(pair, 'rust', 'literal.rs')).length).toBe(0)
+    const doc = '/// let spec2 = user_spec2.to_color_spec();\n/// let spec3 = spec2.clone();\nfn doc_me() {}\n'
+    expect(run(genericNames, makeCtx(doc, 'rust', 'color.rs')).length).toBe(0)
+  })
 })
 
 describe('debug-logs', () => {
@@ -286,6 +297,11 @@ describe('debug-logs', () => {
     const src = 'fn main() {\n' + Array.from({ length: 8 }, (_, i) => `    println!("iter {i}");`).join('\n') + '\n}\n'
     expect(run(debugLogs, makeCtx(src, 'rust', 'benchmark/run.rs')).length).toBe(0)
     expect(run(debugLogs, makeCtx(src, 'rust', 'examples/demo.rs')).length).toBe(0)
+  })
+  it('skips rust build.rs (cargo protocol on stdout) and vendored assets', () => {
+    const src = 'fn main() {\n' + Array.from({ length: 8 }, (_, i) => `    println!("cargo:rustc-link-arg={i}");`).join('\n') + '\n}\n'
+    expect(run(debugLogs, makeCtx(src, 'rust', 'build.rs')).length).toBe(0)
+    expect(run(debugLogs, makeCtx(src, 'rust', 'serve/livereload_assets/app.rs')).length).toBe(0)
   })
 })
 

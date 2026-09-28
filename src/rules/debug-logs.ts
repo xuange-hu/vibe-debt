@@ -31,6 +31,9 @@ export const debugLogs = defineRule(
   (ctx) => {
     const out: Finding[] = []
     if (isTestFile(ctx.relPath) || /(^|\/)(scripts?|cli|bin|benchmarks?|examples?)\//i.test(ctx.relPath)) return out
+    // build.rs talks to cargo over stdout by protocol; vendored assets are somebody else's code.
+    if (/(^|\/)build\.rs$/.test(ctx.relPath)) return out
+    if (/(^|\/)(vendors?|third[-_]?party|[a-z0-9_-]+_assets)\//i.test(ctx.relPath)) return out
     if (/(^|\/)cli[^/]*\.(ts|js|mjs|cjs)$|(^|\/)main\.(py|go|ts|js)$/.test(ctx.relPath)) return out
     const re = logPattern(ctx.language)
     const hits: number[] = []
