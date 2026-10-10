@@ -1,5 +1,10 @@
 # vibe-debt
 
+[![CI](https://github.com/xuange-hu/vibe-debt/actions/workflows/ci.yml/badge.svg)](https://github.com/xuange-hu/vibe-debt/actions/workflows/ci.yml)
+[![badge](https://github.com/xuange-hu/vibe-debt/actions/workflows/badge.yml/badge.svg)](https://github.com/xuange-hu/vibe-debt/actions/workflows/badge.yml)
+[![npm version](https://img.shields.io/npm/v/vibe-debt?color=blue)](https://www.npmjs.com/package/vibe-debt)
+[![npm downloads](https://img.shields.io/npm/dm/vibe-debt?color=informational)](https://www.npmjs.com/package/vibe-debt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![vibe-debt](.github/vibe-debt.svg)
 
 > **How much of your codebase was typed by a machine?**
