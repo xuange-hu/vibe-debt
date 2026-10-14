@@ -11,6 +11,10 @@ import { debugLogs } from './debug-logs'
 import { defensiveBloat } from './defensive-bloat'
 import { commentFlood } from './comment-flood'
 import { copyPaste } from './copy-paste'
+import { looseAny } from './loose-any'
+import { leftoverTodos } from './leftover-todos'
+import { magicNumbers } from './magic-numbers'
+import { deepNesting } from './deep-nesting'
 
 export const rules: Rule[] = [
   silentCatch,
@@ -25,6 +29,10 @@ export const rules: Rule[] = [
   genericNames,
   defensiveBloat,
   commentFlood,
+  looseAny,
+  leftoverTodos,
+  magicNumbers,
+  deepNesting,
 ]
 
 export const rulesById = new Map(rules.map((r) => [r.id, r]))

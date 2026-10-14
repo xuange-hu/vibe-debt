@@ -3,10 +3,12 @@ import { resolve } from 'node:path'
 import { Command } from 'commander'
 import pc from 'picocolors'
 import pkg from '../package.json' with { type: 'json' }
-import { analyzeProject, gradeOf, GRADE_CAPTIONS } from './core/project'
+import { analyzeProject, gradeOf } from './core/project'
 import { rules } from './rules'
+import { loadConfig } from './config'
 import { renderExplain, renderTerminal } from './report/terminal'
 import { badgeSvg } from './report/badge'
+import { buildJsonReport } from './report/json'
 
 const program = new Command()
 
@@ -18,6 +20,7 @@ program
   .option('--json', 'emit machine-readable JSON report')
   .option('--badge [file]', 'write an SVG badge (default: vibe-debt-badge.svg)')
   .option('--fail-on <threshold>', 'exit 1 when score or grade crosses it (e.g. "C" or "60")')
+  .option('--config <file>', 'path to a .vibe-debt.json config (defaults to ./<root>/.vibe-debt.json)')
   .option('--only <rules>', 'comma-separated rule ids to run')
   .option('--exclude <globs>', 'comma-separated path substrings to skip')
   .option('--top <n>', 'how many top-offender files to show', '8')
@@ -25,7 +28,13 @@ program
   .action(
     (path: string, opts: Record<string, string | boolean | undefined>) => {
       const root = resolve(String(path))
-      const only = opts.only ? String(opts.only).split(',').map((s) => s.trim()) : undefined
+      const config = loadConfig(root, opts.config ? String(opts.config) : undefined)
+
+      const only = opts.only
+        ? String(opts.only).split(',').map((s) => s.trim())
+        : config.only?.length
+          ? config.only
+          : undefined
       if (only) {
         const unknown = only.filter((id) => !rules.some((r) => r.id === id))
         if (unknown.length > 0) {
@@ -43,6 +52,7 @@ program
         report = analyzeProject(root, {
           only,
           exclude: (rel) => excludes.some((needle) => rel.includes(needle)),
+          config,
         })
       } catch (err) {
         console.error(pc.red(`cannot scan ${root}: ${(err as Error).message}`))
@@ -57,22 +67,7 @@ program
       }
 
       if (opts.json) {
-        console.log(
-          JSON.stringify(
-            {
-              root: report.root,
-              scannedFiles: report.scannedFiles,
-              effectiveKloc: Number(report.effectiveKloc.toFixed(2)),
-              score: report.score,
-              grade: report.grade,
-              caption: GRADE_CAPTIONS[report.grade],
-              totalsByRule: report.totalsByRule,
-              findings: report.findings,
-            },
-            null,
-            2,
-          ),
-        )
+        console.log(JSON.stringify(buildJsonReport(report), null, 2))
       } else {
         console.log(renderTerminal(report, { top: Number(opts.top ?? 8), verbose: Boolean(opts.verbose) }))
       }
@@ -86,8 +81,9 @@ program
         console.log(pc.dim(`badge written: ${out}`))
       }
 
-      if (opts.failOn) {
-        const t = String(opts.failOn).trim()
+      const failOn = opts.failOn ? String(opts.failOn) : config.failOn
+      if (failOn) {
+        const t = String(failOn).trim()
         const numeric = Number(t)
         let failed: boolean
         if (t !== '' && !Number.isNaN(numeric)) {

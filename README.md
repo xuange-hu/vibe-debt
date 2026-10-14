@@ -15,7 +15,7 @@
 npx vibe-debt
 ```
 
-No install. No config. No account. It finishes a 15,000-line repo in about 0.2 seconds.
+No install. No account. It finishes a 15,000-line repo in about 0.2 seconds. Zero config gets you a great score, but if you want to tune it, a single `.vibe-debt.json` turns the knobs.
 
 ---
 
@@ -73,9 +73,9 @@ vibe-debt was tuned against mature, human-written open-source projects — not a
 
 It also declines to flag things humans do on purpose: Go doc-comment and rustdoc conventions, deliberate exception handling in tests, `try/except ImportError` shims, `catch (Exception ignored)`, cargo `build.rs` protocol prints, benchmark and vendored-asset directories. False positives on good code are how a tool like this dies, so every rule has a negative-test suite.
 
-## What it detects — 12 rules
+## What it detects — 16 rules
 
-Run `npx vibe-debt explain <rule>` for details on any of them.
+Run `npx vibe-debt explain <rule>` for details on any of them, or read the full [rule catalog & tuning guide](docs/rules.md).
 
 | Rule | Severity | What it catches |
 |---|:---:|---|
@@ -91,8 +91,35 @@ Run `npx vibe-debt explain <rule>` for details on any of them.
 | `generic-names` | low | `result`, `result2`, `handleData2` — the digit-append naming strategy |
 | `defensive-bloat` | low | `!== null && !== undefined`, JSON round-trip deep clones, `=== true` |
 | `comment-flood` | low | files where comments outnumber code — JSDoc on every one-line getter |
+| `loose-any` | medium | `any` types and untyped exported function signatures — holes in the type system |
+| `leftover-todos` | low | swarms of `TODO`/`FIXME`/`HACK` markers — generated code shipped before it was finished |
+| `magic-numbers` | low | hardcoded delays, bounds, dimensions and thresholds left inline instead of named |
+| `deep-nesting` | medium | six or more levels of nested blocks — the "pile on the `if`" anti-pattern |
 
-**Languages:** TypeScript, JavaScript, Python, Go, Rust, Java, PHP, C#, Ruby. Monorepos work: nested `package.json` manifests are resolved per-directory, and `.gitignore` is respected.
+**Languages:** TypeScript, JavaScript, Python, Go, Rust, Java, PHP, C#, Ruby. Monorepos work: nested `package.json` manifests are resolved per-directory, and `.gitignore` is respected (binary and oversized files are skipped automatically).
+
+## Configuration
+
+Zero-config by default. Drop a `.vibe-debt.json` in your repo root (or a `"vibe-debt"` field in `package.json`) to tune it:
+
+```jsonc
+{
+  "rules": {
+    "silent-catch": { "enabled": false },          // turn a rule off entirely
+    "llm-slop": { "weight": 2.0 },                 // reweight a rule (0 .. n)
+    "magic-numbers": { "enabled": true, "weight": 0.8 }
+  },
+  "maxFileBytes": 256000,                          // skip files larger than this (default 512 KiB)
+  "failOn": "C",                                   // default CI threshold (overridden by --fail-on)
+  "only": ["silent-catch", "dead-code"]             // restrict the scan to a subset
+}
+```
+
+- Resolution order: the `"vibe-debt"` field in `package.json`, then `.vibe-debt.json` (wins).
+- Use `--config path/to/file.json` to load an explicit file instead.
+- Rules still respect `--only`, `vibe-debt-ignore`, and the per-rule `--exclude` globs.
+
+See [docs/rules.md](docs/rules.md) for the full catalog and a tuning guide, and [docs/comparison.md](docs/comparison.md) for how this differs from ESLint/StarCoder/etc.
 
 ## Usage
 
@@ -100,7 +127,8 @@ Run `npx vibe-debt explain <rule>` for details on any of them.
 npx vibe-debt                    # score the current directory
 npx vibe-debt path/to/repo       # score somewhere else
 npx vibe-debt -v                 # every finding, grouped by rule
-npx vibe-debt --json             # machine-readable report
+npx vibe-debt --json             # machine-readable report (stable schema, see docs/rules.md)
+npx vibe-debt --config .vibe-debt.json   # load an explicit config file
 npx vibe-debt --badge badge.svg  # write a shields-style SVG
 npx vibe-debt --fail-on C        # exit 1 if grade is C or worse (or --fail-on 40)
 npx vibe-debt explain            # list all rules
@@ -160,11 +188,11 @@ vibe-debt is not a linter. It will not tell you your code is *wrong* — ESLint 
 ```bash
 npm ci
 npm run build      # tsup → dist/index.js
-npm test           # vitest: 51 rule + calibration + badge tests
+npm test           # vitest: rule, config, robustness & JSON-schema tests
 npm run typecheck
 ```
 
-Adding a rule is one file in `src/rules/` plus a registry entry — see `src/rules/define.ts`.
+Adding a rule is one file in `src/rules/` plus a registry entry — see `src/rules/define.ts`. The project dogfoods itself in CI (the `dogfood` job must stay grade A/B).
 
 ## Star history rationale, in one paragraph
 

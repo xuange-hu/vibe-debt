@@ -3,6 +3,21 @@
 All notable changes to **vibe-debt** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+- `src/config.ts`：`.vibe-debt.json` / `package.json` 配置支持（按规则开关、`only`、`exclude`），
+  CLI 新增 `--config`。
+- 四条新规则：`loose-any`（导出签名上的 `any`）、`leftover-todos`（TODO/FIXME 堆积）、
+  `magic-numbers`（硬编码魔数）、`deep-nesting`（六层以上嵌套）。规则总数 12 → 16。
+- `--json` 报告输出（`src/report/json.ts`）与 schema 稳定性测试。
+- 大仓库健壮性：忽略二进制 / 非源码文件，尊重体积上限。
+- `docs/rules.md`：规则目录与调参指南（同时修复 README 中指向该文件的失效链接）。
+
+### Tests
+- 新增 `test/features.test.ts`（25 例）与 `test/fixtures/robustness/`，测试总数 51 → 76。
+- `tsc --noEmit` 通过；自扫描得分 15（B），`--fail-on 30` dogfood 门禁通过。
+
 ## [0.1.0] - 2026-09-24
 
 - Published to npm as `vibe-debt`.

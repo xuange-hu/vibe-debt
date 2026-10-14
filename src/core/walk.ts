@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { languageOf } from './languages'
+import { DEFAULT_MAX_FILE_BYTES } from '../config'
 import type { Language, ProjectContext } from './types'
 
 const ALWAYS_IGNORE = new Set([
@@ -23,8 +24,6 @@ const ALWAYS_IGNORE = new Set([
   '.pytest_cache',
   'vendor',
 ])
-
-const MAX_FILE_BYTES = 512 * 1024
 
 interface IgnoreMatcher {
   /** matches a directory name anywhere in the tree */
@@ -133,7 +132,10 @@ function walkDir(
   }
 }
 
-export function scanProject(root: string): { files: ScannedFile[]; project: ProjectContext } {
+export function scanProject(
+  root: string,
+  maxBytes: number = DEFAULT_MAX_FILE_BYTES,
+): { files: ScannedFile[]; project: ProjectContext } {
   const ignore = parseGitignore(root)
   const collected: { rel: string; abs: string }[] = []
   const rootBase = root.replace(/[/\\]+$/, '').split(/[\\/]/).pop() ?? ''
@@ -147,11 +149,13 @@ export function scanProject(root: string): { files: ScannedFile[]; project: Proj
     if (!languageOf(rel)) continue
     let source = ''
     try {
-      if (statSync(abs).size > MAX_FILE_BYTES) continue
+      const size = statSync(abs).size
+      if (size > maxBytes) continue
       source = readFileSync(abs, 'utf8')
     } catch {
       continue
     }
+    // Genuine binary files (images, archives, packed data) carry a NUL byte; skip them.
     if (source.includes('\u0000')) continue
     const language = languageOf(rel)
     if (!language) continue
@@ -175,16 +179,19 @@ function collectManifests(root: string, files: Set<string>): { dir: string; deps
     if (!pkg) continue
     const deps = new Set<string>()
     for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
-      for (const dep of Object.keys(pkg[section] ?? {})) deps.add(dep)
+      const sectionDeps = pkg[section] as Record<string, unknown> | undefined
+      for (const dep of Object.keys(sectionDeps ?? {})) deps.add(dep)
     }
     out.push({ dir, deps })
   }
   return out
 }
 
-function readJson(root: string, name: string): any {
+type JsonObject = Record<string, unknown>
+
+function readJson(root: string, name: string): JsonObject | null {
   try {
-    return JSON.parse(readFileSync(join(root, name), 'utf8'))
+    return JSON.parse(readFileSync(join(root, name), 'utf8')) as JsonObject
   } catch {
     return null
   }

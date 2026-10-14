@@ -48,6 +48,8 @@ export const giantFunction = defineRule(
   (ctx) => {
     const out: Finding[] = []
     const { lines, language } = ctx
+    const GIANT_FN_LINES = 150
+    const NAME_PREVIEW = 60
     let i = 0
     while (i < lines.length) {
       const raw = lines[i]!
@@ -66,8 +68,8 @@ export const giantFunction = defineRule(
         isFn = true
         end = braceEnd(lines, i)
       }
-      if (isFn && end - i > 150) {
-        const name = raw.trim().slice(0, 60)
+      if (isFn && end - i > GIANT_FN_LINES) {
+        const name = raw.trim().slice(0, NAME_PREVIEW)
         out.push(mk(giantFunction, ctx, i, `${end - i + 1}-line function: \`${name}\``, 0.9))
         i = end + 1
         continue

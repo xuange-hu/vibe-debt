@@ -73,3 +73,12 @@ export function truncate(s: string, n: number): string {
 export function dequote(line: string): string {
   return line.replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g, (m) => ' '.repeat(m.length))
 }
+
+/**
+ * Blank out string AND regex literals (length-preserving). Regex literals are
+ * common in this codebase and contain text like `(\d{2,})` or `any` that would
+ * otherwise be re-detected by the very rules that define them.
+ */
+export function scrubLine(line: string): string {
+  return dequote(line).replace(/\/(?:[^\/\s\\]|\\.)*\/[gimsuy]*/g, (m) => ' '.repeat(m.length))
+}

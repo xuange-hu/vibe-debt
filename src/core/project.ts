@@ -1,6 +1,8 @@
 import { analyzeFile, makeRuleContext } from './analyze'
 import { scanProject } from './walk'
 import { rules, detectCopyPaste, rulesById } from '../rules'
+import { resolveRules, loadConfig } from '../config'
+import type { VibeDebtConfig } from '../config'
 import type { FileReport, Grade, ProjectReport } from './types'
 
 export function gradeOf(score: number): Grade {
@@ -21,7 +23,10 @@ export const GRADE_CAPTIONS: Record<Grade, string> = {
 
 const SEVERITY_MULT = { low: 1, medium: 1.6, high: 2.4 } as const
 
-export function computeScore(files: FileReport[]): { score: number; kloc: number } {
+export function computeScore(
+  files: FileReport[],
+  weightOf: (id: string) => number = (id) => rulesById.get(id)?.weight ?? 0,
+): { score: number; kloc: number } {
   let penalty = 0
   let loc = 0
   for (const f of files) {
@@ -29,7 +34,7 @@ export function computeScore(files: FileReport[]): { score: number; kloc: number
     for (const finding of f.findings) {
       const rule = rulesById.get(finding.ruleId)
       if (!rule) continue
-      penalty += rule.weight * SEVERITY_MULT[rule.severity] * finding.confidence
+      penalty += weightOf(finding.ruleId) * SEVERITY_MULT[rule.severity] * finding.confidence
     }
   }
   const kloc = Math.max(loc / 1000, 0.001)
@@ -41,13 +46,15 @@ export function computeScore(files: FileReport[]): { score: number; kloc: number
 export interface AnalyzeOptions {
   only?: string[]
   exclude?: (relPath: string) => boolean
+  config?: VibeDebtConfig
+  maxFileBytes?: number
 }
 
 export function analyzeProject(root: string, opts: AnalyzeOptions = {}): ProjectReport {
-  const { files, project } = scanProject(root)
-  const activeRules = opts.only?.length
-    ? rules.filter((r) => opts.only!.includes(r.id))
-    : rules
+  const cfg = opts.config ?? loadConfig(root)
+  const maxBytes = cfg.maxFileBytes ?? opts.maxFileBytes
+  const { files, project } = scanProject(root, maxBytes)
+  const { rules: activeRules, weightOf } = resolveRules(rules, cfg, opts.only)
   const contexts = []
   const reports: FileReport[] = []
   for (const f of files) {
@@ -82,7 +89,7 @@ export function analyzeProject(root: string, opts: AnalyzeOptions = {}): Project
   const totalsByRule: Record<string, number> = {}
   for (const f of findings) totalsByRule[f.ruleId] = (totalsByRule[f.ruleId] ?? 0) + 1
 
-  const { score, kloc } = computeScore(reports)
+  const { score, kloc } = computeScore(reports, weightOf)
   return {
     root,
     scannedFiles: reports.length,
