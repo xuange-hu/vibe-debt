@@ -15,7 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - `docs/rules.md`：规则目录与调参指南（同时修复 README 中指向该文件的失效链接）。
 
 ### Tests
-- 新增 `test/features.test.ts`（25 例）与 `test/fixtures/robustness/`，测试总数 51 → 76。
+- 新增 `test/threshold.test.ts`（13 例），测试总数 76 → 89。
+
+### Changed
+- 把 `--fail-on` 阈值判定从 `cli.ts` 的 action 回调里抽到纯函数
+  `src/core/threshold.ts` 的 `evaluateThreshold()`：原先这段逻辑与 `process.exit` 耦合、
+  无法单测，抽出后 CLI 只负责按结果决定退出码。同时补上"当前等级不在 A–F 表内则按未越线
+  处理"的兜底，避免异常等级误杀 CI。
 - `tsc --noEmit` 通过；自扫描得分 15（B），`--fail-on 30` dogfood 门禁通过。
 
 ## [0.1.0] - 2026-09-24

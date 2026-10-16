@@ -9,6 +9,7 @@ import { loadConfig } from './config'
 import { renderExplain, renderTerminal } from './report/terminal'
 import { badgeSvg } from './report/badge'
 import { buildJsonReport } from './report/json'
+import { evaluateThreshold } from './core/threshold'
 
 const program = new Command()
 
@@ -84,21 +85,15 @@ program
       const failOn = opts.failOn ? String(opts.failOn) : config.failOn
       if (failOn) {
         const t = String(failOn).trim()
-        const numeric = Number(t)
-        let failed: boolean
-        if (t !== '' && !Number.isNaN(numeric)) {
-          failed = report.score > numeric
-        } else {
-          const order = ['A', 'B', 'C', 'D', 'F']
-          const ti = order.indexOf(t.toUpperCase())
-          if (ti === -1) {
-            console.error(pc.red(`invalid --fail-on value: ${t} (use a score like 40 or a grade like C)`))
-            process.exit(2)
-          }
-          failed = order.indexOf(report.grade) >= ti
+        const verdict = evaluateThreshold(report.score, report.grade, t)
+        if (!verdict.ok) {
+          console.error(pc.red(verdict.error ?? `invalid --fail-on value: ${t}`))
+          process.exit(2)
         }
-        if (failed) {
-          console.log(pc.red(`vibe-debt: score ${report.score} (${report.grade}) breaches threshold ${t}`))
+        if (verdict.breached) {
+          console.log(
+            pc.red(`vibe-debt: score ${report.score} (${report.grade}) breaches threshold ${t}`),
+          )
           process.exit(1)
         }
       }
