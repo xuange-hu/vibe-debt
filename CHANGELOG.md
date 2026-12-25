@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `docs/comparison.md`：与 linter / 类型检查器 / SAST / LLM review 的定位对比，解释 vibe-debt 的适用边界。
 - `src/config.ts`：`.vibe-debt.json` / `package.json` 配置支持（按规则开关、`only`、`exclude`），
   CLI 新增 `--config`。
 - 四条新规则：`loose-any`（导出签名上的 `any`）、`leftover-todos`（TODO/FIXME 堆积）、
