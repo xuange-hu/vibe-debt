@@ -1,6 +1,6 @@
 {
   "name": "vibe-debt",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Measure the AI-flavor of your codebase. Zero-config CLI that scores vibe-coded tech debt 0-100 and mints a README badge.",
   "keywords": [
     "ai",
@@ -54,6 +54,10 @@
     "@types/node": "^24.0.0",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vite": "^8.4.6",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "esbuild": "^0.28.2"
   }
 }

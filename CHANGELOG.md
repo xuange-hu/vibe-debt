@@ -3,7 +3,11 @@
 All notable changes to **vibe-debt** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.2] - 2026-12-26
+
+### 安全与依赖
+- 开发依赖升级：`vitest` 2.1.9 → 4.1.12、新增 `vite` ^8.4.6，并通过 `overrides` 把 `esbuild` 提升到 `^0.28.2`；`npm audit` 由 7 条（含 3 条 critical：vitest/vite/tinypool）降为 0 条。测试与 `typecheck`/`build` 全部通过（101 例）。
+- 说明：新版 vitest/vite 要求 Node 20.19+ 或 22.12+，CI 的 Node 20 满足；CLI 运行时仍为 Node 18+。
 
 ### Added
 - `docs/comparison.md`：与 linter / 类型检查器 / SAST / LLM review 的定位对比，解释 vibe-debt 的适用边界。
